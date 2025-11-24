@@ -1,0 +1,8 @@
+pt-BR:
+  orders:
+    statuses:
+      pending: "Pendente"
+      in_progress: "Em andamento"
+      completed: "Concluído"
+      canceled: "Cancelado"
+

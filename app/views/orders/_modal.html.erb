@@ -1,0 +1,87 @@
+<turbo-frame id="modal">
+  <div class="modal fade" data-controller="modal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content shadow-lg rounded-4 border-0">
+
+        <!-- Cabeçalho -->
+        <div class="modal-header bg-primary text-white d-flex align-items-center justify-content-between">
+          <h5 class="modal-title mb-0">Nova Ordem de Serviço</h5>
+          <button type="button"
+                  class="btn-close btn-close-white"
+                  data-action="click->modal#close"
+                  aria-label="Fechar"></button>
+        </div>
+
+        <!-- Corpo -->
+        <div class="modal-body p-4" data-controller="services">
+          <%= form_with model: order,
+                        url: orders_path,
+                        data: { turbo_frame: "modal" },
+                        class: "row g-3" do |f| %>
+
+            <!-- Cliente -->
+            <%= f.fields_for :customer do |c| %>
+              <div class="col-md-6">
+                <%= c.label :name, "Nome do Cliente", class: "form-label fw-bold" %>
+                <%= c.text_field :name, class: "form-control", placeholder: "Ex: João Silva" %>
+              </div>
+
+              <div class="col-md-6" data-controller="phone-mask">
+                <%= c.label :phone, "Telefone do Cliente", class: "form-label fw-bold" %>
+                <%= c.text_field :phone, class: "form-control", placeholder: "(11) 99999-9999" %>
+              </div>
+            <% end %>
+
+            <!-- Carro -->
+            <%= f.fields_for :car do |car| %>
+              <div class="col-md-3">
+                <%= car.label :license_plate, "Placa do Carro", class: "form-label fw-bold" %>
+                <%= car.text_field :license_plate, class: "form-control text-uppercase", placeholder: "ABC1234" %>
+              </div>
+
+              <div class="col-md-3">
+                <%= car.label :model, "Modelo do Carro", class: "form-label fw-bold" %>
+                <%= car.text_field :model, class: "form-control", placeholder: "Ex: Gol 1.6" %>
+              </div>
+            <% end %>
+
+            <!-- Serviços -->
+            <div class="col-12">
+              <%= f.label :service_ids, "Serviços", class: "form-label fw-bold" %>
+              <div class="d-flex flex-wrap gap-3">
+                <% services.each do |service| %>
+                  <div class="form-check">
+                    <%= check_box_tag "order[service_ids][]", service.id, false,
+                      id: "service_#{service.id}",
+                      class: "form-check-input",
+                      data: { services_target: "checkbox", price: service.price },
+                      "data-action": "change->services#updateTotal" %>
+                    <%= label_tag "service_#{service.id}", "#{service.name} (R$ #{'%.2f' % service.price})", class: "form-check-label" %>
+                  </div>
+                <% end %>
+              </div>
+            </div>
+
+            <!-- Total -->
+            <div class="col-12">
+              <label class="form-label fw-bold">Total:</label>
+              <div data-services-target="total" class="fs-5 fw-semibold text-success">R$ 0,00</div>
+            </div>
+
+            <!-- Observações -->
+            <div class="col-12">
+              <%= f.label :notes, "Observações", class: "form-label fw-bold" %>
+              <%= f.text_area :notes, rows: 3, class: "form-control" %>
+            </div>
+
+            <!-- Botão -->
+            <div class="col-12 d-flex justify-content-end">
+              <%= f.submit "Salvar Ordem", class: "btn btn-success px-4" %>
+            </div>
+
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+</turbo-frame>

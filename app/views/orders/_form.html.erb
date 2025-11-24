@@ -1,0 +1,80 @@
+<!-- app/views/orders/_form.html.erb -->
+<%= form_with(model: order, url: orders_path, data: { turbo_frame: "modal" }, html: { class: "p-3" }) do |form| %>
+  <% if order.errors.any? %>
+    <div class="alert alert-danger">
+      <h6><%= pluralize(order.errors.count, "erro") %> impediram o salvamento:</h6>
+      <ul>
+        <% order.errors.full_messages.each do |msg| %>
+          <li><%= msg %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <!-- Informações do cliente e carro -->
+  <div class="row">
+    <div class="col-md-6 mb-3">
+      <%= form.label :customer_name, "Nome do Cliente", class: "form-label" %>
+      <%= form.text_field :customer_name, class: "form-control", placeholder: "Ex: João Silva", required: true, value: order.customer_name %>
+    </div>
+
+    <div class="col-md-3 mb-3">
+      <%= form.label :license_plate, "Placa do Carro", class: "form-label" %>
+      <%= form.text_field :license_plate, class: "form-control text-uppercase", placeholder: "ABC-1234", required: true, value: order.license_plate %>
+    </div>
+
+    <div class="col-md-3 mb-3">
+      <%= form.label :car_model, "Modelo do Carro", class: "form-label" %>
+      <%= form.text_field :car_model, class: "form-control", placeholder: "Ex: Gol 1.6", required: true, value: order.car_model %>
+    </div>
+  </div>
+
+  <!-- Seleção de serviços -->
+  <div class="row">
+    <div class="col-md-9 mb-3">
+      <%= form.label :service_ids, "Serviços Contratados", class: "form-label fw-semibold" %>
+      <div class="d-flex flex-wrap gap-3 border p-3 rounded bg-light">
+        <% @services.each do |service| %>
+          <div class="form-check me-3">
+            <%= check_box_tag "order[service_ids][]",
+                              service.id,
+                              order.service_ids.include?(service.id),
+                              id: "service_#{service.id}",
+                              class: "form-check-input",
+                              data: {
+                                services_target: "checkbox",
+                                action: "change->services#updateTotal",
+                                price: service.price.to_f
+                              } %>
+            <%= label_tag "service_#{service.id}",
+                          "#{service.name} (R$ #{'%.2f' % service.price})",
+                          class: "form-check-label" %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+
+    <!-- Campo de total -->
+    <div class="col-md-3 mb-3">
+      <%= form.label :total_amount, "Valor Total (R$)", class: "form-label fw-semibold" %>
+      <%= form.number_field :total_amount,
+                            class: "form-control text-success fw-bold",
+                            step: 0.01,
+                            readonly: true,
+                            value: order.total_amount || 0,
+                            id: "order_total_amount",
+                            data: { services_target: "total" } %>
+    </div>
+  </div>
+
+  <!-- Observações -->
+  <div class="mb-3">
+    <%= form.label :notes, "Observações", class: "form-label fw-semibold" %>
+    <%= form.text_area :notes, class: "form-control", rows: 2, value: order.notes %>
+  </div>
+
+  <!-- Botão de envio -->
+  <div class="d-flex justify-content-end pt-3">
+    <%= form.submit "Criar Lavagem", class: "btn btn-success shadow-sm px-4" %>
+  </div>
+<% end %>

@@ -1,0 +1,47 @@
+<%= turbo_frame_tag dom_id(order, :status) do %>
+  <div data-controller="toggle" class="relative inline-block text-left">
+
+    <!-- Botão principal do status -->
+    <button
+      type="button"
+      class="px-4 py-2 w-32 rounded-full text-sm font-semibold shadow-md transition-colors duration-200
+        <%= case order.status
+             when 'completed' then 'bg-green-500 text-white hover:bg-green-600'
+             when 'in_progress' then 'bg-yellow-400 text-black hover:bg-yellow-500'
+             when 'pending' then 'bg-blue-500 text-white hover:bg-blue-600'
+             when 'canceled' then 'bg-red-500 text-white hover:bg-red-600'
+             else 'bg-gray-400 text-white hover:bg-gray-500'
+             end %>"
+      data-action="click->toggle#toggle"
+    >
+      <%= I18n.t("orders.statuses.#{order.status}", default: order.status.humanize) %>
+    </button>
+
+    <!-- Dropdown -->
+    <div
+      data-toggle-target="menu"
+      class="hidden absolute left-1/2 -translate-x-1/2 mt-1 w-32 rounded-xl shadow-lg overflow-hidden ring-1 ring-black ring-opacity-10
+             flex flex-col transition-all duration-150 origin-top transform scale-95 bg-white z-20"
+    >
+      <% Order.statuses.keys.each do |status| %>
+        <% next if status == order.status %>
+        <button
+          type="button"
+          class="block w-full text-center px-4 py-2 text-sm font-medium transition-all duration-150
+            <%= case status
+                when 'completed' then 'bg-green-500 text-white hover:bg-green-600'
+                when 'in_progress' then 'bg-yellow-400 text-black hover:bg-yellow-500'
+                when 'pending' then 'bg-blue-500 text-white hover:bg-blue-600'
+                when 'canceled' then 'bg-red-500 text-white hover:bg-red-600'
+                else 'bg-gray-400 text-white hover:bg-gray-500'
+                end %>"
+          data-action="click->toggle#selectStatus"
+          data-url="<%= update_status_order_path(order, status: status) %>"
+          data-turbo-frame="<%= dom_id(order, :status) %>"
+        >
+          <%= I18n.t("orders.statuses.#{status}", default: status.humanize) %>
+        </button>
+      <% end %>
+    </div>
+  </div>
+<% end %>

@@ -1,0 +1,4 @@
+<%= turbo_stream.replace dom_id(@order, :status) do %>
+      <%= render partial: "orders/status", locals: { order: @order } %>
+    <% end %>
+    

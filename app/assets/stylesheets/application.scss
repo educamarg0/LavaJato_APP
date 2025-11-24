@@ -1,0 +1,48 @@
+// Importa o Bootstrap
+
+// ==========================
+// 🎨 ESTILOS PERSONALIZADOS
+// ==========================
+
+// Modal estilizada
+.modal-content {
+  border-radius: 1rem;
+  overflow: hidden;
+}
+
+.modal-header {
+  background-color: #0d6efd;
+  color: #fff;
+  border-bottom: none;
+}
+
+.modal-title {
+  font-weight: 600;
+  text-align: left;
+}
+
+.btn-close {
+  opacity: 1 !important;
+}
+
+// Fundo escurecido (backdrop)
+.modal-backdrop.show {
+  opacity: 0.6 !important;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.2s ease-out;
+}
+
+[data-toggle-target="menu"] {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(200, 200, 200, 0.4);
+}
+

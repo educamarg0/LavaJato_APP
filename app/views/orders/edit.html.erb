@@ -1,0 +1,23 @@
+<%= turbo_frame_tag dom_id(@order, :edit) do %>
+  <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content shadow-lg">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title">Editing order</h5>
+          <button type="button" class="btn-close" data-action="click->modal#cleanup"></button>
+        </div>
+
+        <div class="modal-body">
+          <%= render "form", order: @order %>
+
+          <br>
+
+          <div>
+            <%= link_to "Show this order", @order %> |
+            <%= link_to "Back to orders", orders_path %>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+<% end %>

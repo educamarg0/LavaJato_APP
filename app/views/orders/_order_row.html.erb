@@ -1,0 +1,61 @@
+<tr id="order_<%= order.id %>">
+  <td class="text-center"><%= order.created_at.strftime("%d/%m/%Y %H:%M") %></td>
+
+  <td class="text-center"><%= order.customer&.name.presence || "—" %></td>
+
+  <td class="text-center">
+    <% if order.car.present? %>
+      <%= "#{order.car.model} (#{order.car.license_plate})" %>
+    <% else %>
+      —
+    <% end %>
+  </td>
+
+  <td class="text-center">
+    <% if order.services.any? %>
+      <% order.services.each do |service| %>
+        <div class="small mb-0"><%= service.name %></div>
+      <% end %>
+    <% else %>
+      <span class="text-muted">Nenhum</span>
+    <% end %>
+  </td>
+
+  <!-- Status com botão de editar dentro da mesma célula -->
+  <td class="text-center position-relative" style="min-width: 120px;">
+    <!-- Pílula de status -->
+    <span
+      style="
+        display: inline-block;
+        background-color: <%= case order.status
+          when 'pending' then '#3b82f6'
+          when 'completed' then '#22c55e'
+          when 'canceled' then '#ef4444'
+          else '#9ca3af'
+        end %>;
+        color: white;
+        font-size: 0.8rem;
+        font-weight: 600;
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+      "
+    >
+      <%= I18n.t("orders.statuses.#{order.status}", default: order.status.humanize) %>
+    </span>
+
+    <!-- Botão pequeno de editar -->
+    <button
+      type="button"
+      class="position-absolute top-0 end-0 m-1 p-1 text-white bg-gray-600 rounded hover:bg-gray-700 text-xs z-50"
+      data-action="click->modal#loadEdit"
+      data-modal-order-id="<%= order.id %>"
+      title="Editar ordem"
+    >
+      ✎
+    </button>
+  </td>
+
+  <td class="text-center fw-bold align-middle">
+    <%= number_to_currency(order.total_amount || order.services.sum(&:price), unit: "R$ ", separator: ",", delimiter: ".") %>
+  </td>
+</tr>
