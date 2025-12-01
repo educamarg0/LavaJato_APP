@@ -1,8 +1,11 @@
-<tr id="order_<%= order.id %>">
+<tr id="order_row_<%= order.id %>">
+  <!-- Data -->
   <td class="text-center"><%= order.created_at.strftime("%d/%m/%Y %H:%M") %></td>
 
+  <!-- Cliente -->
   <td class="text-center"><%= order.customer&.name.presence || "—" %></td>
 
+  <!-- Carro -->
   <td class="text-center">
     <% if order.car.present? %>
       <%= "#{order.car.model} (#{order.car.license_plate})" %>
@@ -11,6 +14,7 @@
     <% end %>
   </td>
 
+  <!-- Serviços -->
   <td class="text-center">
     <% if order.services.any? %>
       <% order.services.each do |service| %>
@@ -21,41 +25,27 @@
     <% end %>
   </td>
 
-  <!-- Status com botão de editar dentro da mesma célula -->
-  <td class="text-center position-relative" style="min-width: 120px;">
-    <!-- Pílula de status -->
-    <span
-      style="
-        display: inline-block;
-        background-color: <%= case order.status
-          when 'pending' then '#3b82f6'
-          when 'completed' then '#22c55e'
-          when 'canceled' then '#ef4444'
-          else '#9ca3af'
-        end %>;
-        color: white;
-        font-size: 0.8rem;
-        font-weight: 600;
-        padding: 0.25rem 0.75rem;
-        border-radius: 9999px;
-      "
-    >
-      <%= I18n.t("orders.statuses.#{order.status}", default: order.status.humanize) %>
-    </span>
+  <!-- Status -->
+  <td class="text-center">
+    <% status_color = { "pending" => "#3b82f6", "completed" => "#22c55e", "canceled" => "#ef4444" }[order.status] || "#9ca3af" %>
+    <% status_text = { "pending" => "Pendente", "completed" => "Concluído", "canceled" => "Cancelado" }[order.status] || order.status.humanize %>
 
-    <!-- Botão pequeno de editar -->
-    <button
-      type="button"
-      class="position-absolute top-0 end-0 m-1 p-1 text-white bg-gray-600 rounded hover:bg-gray-700 text-xs z-50"
-      data-action="click->modal#loadEdit"
-      data-modal-order-id="<%= order.id %>"
-      title="Editar ordem"
-    >
-      ✎
-    </button>
+    <span style="display:inline-block; background-color: <%= status_color %>; color:white;
+                 font-size:0.8rem; font-weight:600; padding:0.25rem 0.75rem; border-radius:9999px;">
+      <%= status_text %>
+    </span>
   </td>
 
+  <!-- Total -->
   <td class="text-center fw-bold align-middle">
     <%= number_to_currency(order.total_amount || order.services.sum(&:price), unit: "R$ ", separator: ",", delimiter: ".") %>
+  </td>
+
+  <!-- Ações -->
+  <td class="text-center">
+    <%= link_to "Editar",
+                edit_order_path(order),
+                data: { turbo_frame: "modal" },
+                class: "btn btn-sm btn-primary" %>
   </td>
 </tr>

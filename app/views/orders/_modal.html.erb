@@ -5,7 +5,9 @@
 
         <!-- Cabeçalho -->
         <div class="modal-header bg-primary text-white d-flex align-items-center justify-content-between">
-          <h5 class="modal-title mb-0">Nova Ordem de Serviço</h5>
+          <h5 class="modal-title mb-0">
+            <%= order.persisted? ? "Editar Ordem de Serviço" : "Nova Ordem de Serviço" %>
+          </h5>
           <button type="button"
                   class="btn-close btn-close-white"
                   data-action="click->modal#close"
@@ -15,7 +17,8 @@
         <!-- Corpo -->
         <div class="modal-body p-4" data-controller="services">
           <%= form_with model: order,
-                        url: orders_path,
+                        url: order.persisted? ? order_path(order) : orders_path,
+                        method: order.persisted? ? :patch : :post,
                         data: { turbo_frame: "modal" },
                         class: "row g-3" do |f| %>
 
@@ -51,7 +54,7 @@
               <div class="d-flex flex-wrap gap-3">
                 <% services.each do |service| %>
                   <div class="form-check">
-                    <%= check_box_tag "order[service_ids][]", service.id, false,
+                    <%= check_box_tag "order[service_ids][]", service.id, order.service_ids.include?(service.id),
                       id: "service_#{service.id}",
                       class: "form-check-input",
                       data: { services_target: "checkbox", price: service.price },
@@ -65,7 +68,18 @@
             <!-- Total -->
             <div class="col-12">
               <label class="form-label fw-bold">Total:</label>
-              <div data-services-target="total" class="fs-5 fw-semibold text-success">R$ 0,00</div>
+              <div data-services-target="total" class="fs-5 fw-semibold text-success">
+                R$ <%= order.total_amount || 0.0 %>
+              </div>
+            </div>
+
+            <!-- Status da Ordem -->
+            <div class="col-12">
+              <%= f.label :status, "Status da Ordem", class: "form-label fw-bold" %>
+              <%= f.select :status,
+                           [["Pendente", "pending"], ["Concluído", "completed"], ["Cancelado", "canceled"]],
+                           { selected: order.status || "pending" },
+                           class: "form-select" %>
             </div>
 
             <!-- Observações -->
@@ -76,7 +90,8 @@
 
             <!-- Botão -->
             <div class="col-12 d-flex justify-content-end">
-              <%= f.submit "Salvar Ordem", class: "btn btn-success px-4" %>
+              <%= f.submit order.persisted? ? "Salvar Alterações" : "Criar Ordem",
+                           class: "btn btn-success px-4" %>
             </div>
 
           <% end %>

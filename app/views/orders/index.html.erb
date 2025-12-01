@@ -2,7 +2,6 @@
   <!-- Cabeçalho -->
   <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="mb-0">Dashboard de Lavagens</h1>
-
     <%= link_to "Nova Ordem",
                 new_order_path,
                 data: { turbo_frame: "modal", turbo_action: "replace" },
@@ -50,16 +49,10 @@
       <tbody id="orders-table-body">
         <% if @orders.present? %>
           <% @orders.each do |order| %>
-            <tr>
+            <tr id="order_row_<%= order.id %>">
               <td class="text-center"><%= order.created_at.strftime("%d/%m/%Y %H:%M") %></td>
               <td class="text-center"><%= order.customer&.name.presence || "—" %></td>
-              <td class="text-center">
-                <% if order.car.present? %>
-                  <%= "#{order.car.model} (#{order.car.license_plate})" %>
-                <% else %>
-                  —
-                <% end %>
-              </td>
+              <td class="text-center"><%= order.car.present? ? "#{order.car.model} (#{order.car.license_plate})" : "—" %></td>
               <td class="text-center">
                 <% if order.services.any? %>
                   <% order.services.each do |service| %>
@@ -69,40 +62,33 @@
                   <span class="text-muted">Nenhum</span>
                 <% end %>
               </td>
-              <!-- Status em pílula -->
               <td class="text-center">
-                <span
-                  style="
-                    display: inline-block;
-                    background-color: <%= case order.status
-                      when 'pending' then '#3b82f6'
-                      when 'completed' then '#22c55e'
-                      when 'canceled' then '#ef4444'
-                      else '#9ca3af'
-                    end %>;
-                    color: white;
-                    font-size: 0.8rem;
-                    font-weight: 600;
-                    padding: 0.25rem 0.75rem;
-                    border-radius: 9999px;
-                  "
-                >
-                  <%= I18n.t("orders.statuses.#{order.status}", default: order.status.humanize) %>
-                </span>
-              </td>
+  <% status_color = case order.status
+       when "pending" then "#3b82f6"
+       when "completed" then "#22c55e"
+       when "canceled" then "#ef4444"
+     end %>
+
+  <% status_text = case order.status
+       when "pending" then "Pendente"
+       when "completed" then "Concluído"
+       when "canceled" then "Cancelado"
+     end %>
+
+  <span style="display:inline-block; background-color: <%= status_color %>; color:white;
+               font-size:0.8rem; font-weight:600; padding:0.25rem 0.75rem; border-radius:9999px;">
+    <%= status_text %>
+  </span>
+</td>
+
               <td class="text-center fw-bold align-middle">
                 <%= number_to_currency(order.total_amount || order.services.sum(&:price), unit: "R$ ", separator: ",", delimiter: ".") %>
               </td>
-              <!-- Botão Editar -->
               <td class="text-center">
-                <button
-                  type="button"
-                  class="px-2 py-1 text-xs font-semibold rounded bg-gray-200 hover:bg-gray-300"
-                  data-action="click->modal#loadEdit"
-                  data-modal-order-id="<%= order.id %>"
-                >
-                  Editar
-                </button>
+                <%= link_to "Editar",
+                            edit_order_path(order),
+                            data: { turbo_frame: "modal" },
+                            class: "btn btn-sm btn-primary" %>
               </td>
             </tr>
           <% end %>
@@ -118,5 +104,17 @@
   </div>
 </div>
 
-<!-- Container da modal (usado pelo modal_controller.js) -->
-<div data-controller="modal"></div>
+<turbo-frame id="modal"></turbo-frame>
+
+<style>
+  turbo-frame#modal:not(:empty) {
+    display: block;
+  }
+
+  turbo-frame#modal:empty {
+    display: block;
+    height: 0;
+  }
+</style>
+
+

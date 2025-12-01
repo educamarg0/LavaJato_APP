@@ -1,109 +1,104 @@
 class OrdersController < ApplicationController
-  before_action :set_order, only: [:show]
+  before_action :set_order, only: [:show, :edit, :update]
 
   def index
     @orders = Order.includes(:car, :customer, :services).order(created_at: :desc)
     @services = Service.all
-  
-    # Filtro por placa
-    if params[:plate].present?
-      @orders = @orders.joins(:car).where("cars.license_plate ILIKE ?", "%#{params[:plate]}%")
-    end
-  
-    # Filtro por data
+
+    @orders = @orders.joins(:car).where("cars.license_plate ILIKE ?", "%#{params[:plate]}%") if params[:plate].present?
+
     if params[:start_date].present? && params[:end_date].present?
       start_date = Date.parse(params[:start_date]) rescue nil
       end_date = Date.parse(params[:end_date]) rescue nil
-      if start_date && end_date
-        @orders = @orders.where(created_at: start_date.beginning_of_day..end_date.end_of_day)
-      end
+      @orders = @orders.where(created_at: start_date.beginning_of_day..end_date.end_of_day) if start_date && end_date
     else
-      # 🗓️ Sem filtro -> mostra só as lavagens do dia
       today = Date.current
       @orders = @orders.where(created_at: today.beginning_of_day..today.end_of_day)
     end
-  
-    # Cria objetos vazios pro modal
+
     @order = Order.new
     @order.build_customer
     @order.build_car
   end
-  
+
   def new
     @order = Order.new
     @order.build_customer
     @order.build_car
     @services = Service.all
 
-    if turbo_frame_request?
-      render partial: "orders/modal", locals: { order: @order, services: @services }, layout: false
-    else
-      redirect_to orders_path, alert: "Abra a criação de ordem pelo dashboard."
-    end
+    render partial: "orders/modal", locals: { order: @order, services: @services }, layout: false
   end
 
   def create
     @services = Service.all
     customer_attrs = order_params[:customer_attributes]
     car_attrs = order_params[:car_attributes]
-  
-    # 🔹 Busca cliente pelo telefone (único)
-    customer = Customer.find_by(phone: customer_attrs[:phone])
-  
-    if customer
-      # Atualiza o nome se mudou
-      customer.update(name: customer_attrs[:name]) if customer.name != customer_attrs[:name]
-    else
-      # Cria novo cliente se não existir
-      customer = Customer.create!(customer_attrs)
-    end
-  
-    # 🔹 Busca ou cria o carro vinculado a esse cliente
-    car = customer.cars.find_by(license_plate: car_attrs[:license_plate])
-    if car
-      car.update(model: car_attrs[:model]) if car.model != car_attrs[:model]
-    else
-      car = customer.cars.create!(car_attrs)
-    end
-  
-    # 🔹 Cria a ordem vinculando cliente e carro
-    @order = Order.new(
-      notes: order_params[:notes],
-      customer: customer,
-      car: car,
-      service_ids: order_params[:service_ids]
-    )
-  
+
+    customer = Customer.find_or_initialize_by(phone: customer_attrs[:phone])
+    customer.name = customer_attrs[:name]
+    customer.save!
+
+    car = customer.cars.find_or_initialize_by(license_plate: car_attrs[:license_plate])
+    car.model = car_attrs[:model]
+    car.save!
+
+    @order = Order.new(notes: order_params[:notes], customer: customer, car: car, service_ids: order_params[:service_ids])
+
     if @order.save
       respond_to do |format|
         format.turbo_stream do
           render turbo_stream: [
             turbo_stream.prepend("orders-table-body", partial: "orders/order_row", locals: { order: @order }),
-            turbo_stream.replace("modal", ""),
-            turbo_stream.append("flash", partial: "shared/flash", locals: { notice: "✅ Lavagem criada com sucesso!" })
+            turbo_stream.update("modal", ""), # limpa o modal
+            turbo_stream.append("flash", partial: "shared/flash", locals: { notice: "✅ Lavagem criada com sucesso!" }),
+            turbo_stream.append("modals-js", "<script>var modalEl = document.querySelector('#modal .modal'); if(modalEl){bootstrap.Modal.getInstance(modalEl)?.hide();}</script>".html_safe)
           ]
         end
-        format.html { redirect_to orders_path, notice: "✅ Lavagem criada com sucesso!" }
+        format.html { redirect_to orders_path, notice: "Lavagem criada com sucesso!" }
       end
     else
-      respond_to do |format|
-        format.turbo_stream do
-          render partial: "orders/modal", formats: [:html], locals: { order: @order, services: @services }, status: :unprocessable_entity
-        end
-        format.html { render :new, status: :unprocessable_entity }
-      end
+      render partial: "orders/modal", locals: { order: @order, services: @services }, status: :unprocessable_entity
     end
   end
-  
+
+  def edit
+    @services = Service.all
+    render partial: "orders/modal", locals: { order: @order, services: @services }, layout: false
+  end
+
+  def update
+    @services = Service.all
+    if @order.update(order_params)
+      respond_to do |format|
+        format.turbo_stream do
+          render turbo_stream: [
+            turbo_stream.replace("order_row_#{@order.id}", partial: "orders/order_row", locals: { order: @order }),
+            turbo_stream.update("modal", ""), # limpa o modal
+            turbo_stream.append("flash", partial: "shared/flash", locals: { notice: "✅ Ordem atualizada!" }),
+            turbo_stream.append("modals-js", "<script>var modalEl = document.querySelector('#modal .modal'); if(modalEl){bootstrap.Modal.getInstance(modalEl)?.hide();}</script>".html_safe)
+          ]
+        end
+        format.html { redirect_to orders_path, notice: "Ordem atualizada!" }
+      end
+    else
+      render partial: "orders/modal", locals: { order: @order, services: @services }, status: :unprocessable_entity
+    end
+  end
+
   private
 
-def order_params
-  params.require(:order).permit(
-    :notes,
-    service_ids: [],
-    customer_attributes: [:name, :phone],
-    car_attributes: [:license_plate, :model]
-  )
-end
+  def set_order
+    @order = Order.find(params[:id])
+  end
 
-end  
+  def order_params
+    params.require(:order).permit(
+      :notes,
+      :status,
+      service_ids: [],
+      customer_attributes: [:name, :phone],
+      car_attributes: [:license_plate, :model]
+    )
+  end
+end

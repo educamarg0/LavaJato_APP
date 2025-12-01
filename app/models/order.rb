@@ -1,14 +1,13 @@
 class Order < ApplicationRecord
   belongs_to :customer, optional: true
-  accepts_nested_attributes_for :customer
-
   belongs_to :car, optional: true
+
+  accepts_nested_attributes_for :customer
   accepts_nested_attributes_for :car
 
   has_many :order_services, dependent: :destroy
   has_many :services, through: :order_services
 
-  # Status da ordem
   enum status: {
     pending: "pending",
     in_progress: "in_progress",
@@ -36,5 +35,4 @@ class Order < ApplicationRecord
   def calculate_total_amount
     update_column(:total_amount, services.sum(:price))
   end
-  
 end

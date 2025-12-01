@@ -1,0 +1,3 @@
+<%= turbo_stream.replace "modal" do %>
+  <%= render "edit_modal", order: @order, services: Service.all %>
+<% end %>
